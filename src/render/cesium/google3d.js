@@ -46,6 +46,19 @@ export function browserMemoryClass() {
 
 const browserBudget = () => photorealCacheBudget(browserMemoryClass());
 
+/** Prioritize a coarse base during motion, then refine geometry at rest. */
+function photorealTileOptions(budget) {
+  return {
+    ...budget,
+    maximumScreenSpaceError: 12,
+    progressiveResolutionHeightFraction: 0.22,
+    foveatedTimeDelay: 0.12,
+    asynchronouslyLoadImagery: true,
+    enableCollision: true,
+    showCreditsOnScreen: true,
+  };
+}
+
 /**
  * Load Google Photorealistic 3D Tiles through direct Google access when
  * configured, otherwise through Cesium ion's hosted Google asset. Direct
@@ -111,12 +124,7 @@ export function createGoogleDirectTileset(
   // clamped marks land on them, as on the token routes' tiles.
   return Cesium.createGooglePhotorealistic3DTileset(
     { key, onlyUsingWithGoogleGeocoder: true },
-    {
-      ...budget,
-      asynchronouslyLoadImagery: true,
-      enableCollision: true,
-      showCreditsOnScreen: true,
-    },
+    photorealTileOptions(budget),
   );
 }
 
@@ -147,14 +155,7 @@ export async function createGoogleTokenTileset(
       return true;
     },
   });
-  // The settings the key route gives Cesium's Google helper.
-  return Cesium.Cesium3DTileset.fromUrl(resource, {
-    ...budget,
-    enableCollision: true,
-    // Tiles keep drawing their own texture while draped weather loads.
-    asynchronouslyLoadImagery: true,
-    showCreditsOnScreen: true,
-  });
+  return Cesium.Cesium3DTileset.fromUrl(resource, photorealTileOptions(budget));
 }
 
 export async function createGoogleIonTileset(
@@ -170,12 +171,5 @@ export async function createGoogleIonTileset(
     accessToken,
   });
   signal?.throwIfAborted();
-  // The settings the key route gives Cesium's Google helper.
-  return Cesium.Cesium3DTileset.fromUrl(resource, {
-    ...budget,
-    enableCollision: true,
-    // Tiles keep drawing their own texture while draped weather loads.
-    asynchronouslyLoadImagery: true,
-    showCreditsOnScreen: true,
-  });
+  return Cesium.Cesium3DTileset.fromUrl(resource, photorealTileOptions(budget));
 }

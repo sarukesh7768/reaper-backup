@@ -119,8 +119,13 @@ export function createApplicationViewer({
     // A phone pinch spans fewer screen pixels than desktop zoom gestures.
     // Keep Cesium's distance-aware zoom and collision limits, with less travel
     // required on touch-first screens. Mouse/trackpad sensitivity stays native.
+    const controls = viewer.scene.screenSpaceCameraController;
     if (globalThis.matchMedia?.('(pointer: coarse)').matches)
-      viewer.scene.screenSpaceCameraController.zoomFactor *= 3;
+      controls.zoomFactor *= 3;
+    // Stop closer to the position where the user releases a drag or zoom.
+    controls.inertiaSpin = 0.78;
+    controls.inertiaTranslate = 0.78;
+    controls.inertiaZoom = 0.65;
     limitZoomOut(viewer);
     // A narrow view carried along an orbit outruns the imagery under it.
     preloadImageryAhead(viewer);
@@ -129,10 +134,11 @@ export function createApplicationViewer({
     // render loop. See app/atmosphereCompat.js.
     applyModelAtmosphereWorkaround(viewer.scene);
     viewer.scene.globe.show = false;
+    viewer.scene.globe.dynamicAtmosphereLightingFromSun = true;
     viewer.scene.skyAtmosphere.show = true;
-    viewer.scene.skyAtmosphere.atmosphereLightIntensity = 18;
-    viewer.scene.skyAtmosphere.saturationShift = -0.12;
-    viewer.scene.skyAtmosphere.brightnessShift = -0.08;
+    viewer.scene.skyAtmosphere.atmosphereLightIntensity = 24;
+    viewer.scene.skyAtmosphere.saturationShift = -0.07;
+    viewer.scene.skyAtmosphere.brightnessShift = -0.12;
     return viewer;
   } catch (error) {
     viewer.destroy();

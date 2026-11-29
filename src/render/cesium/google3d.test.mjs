@@ -139,6 +139,9 @@ test('every Google 3D route caches within the budget it is given', async () => {
     );
     assert.equal(options.enableCollision, true);
     assert.equal(options.asynchronouslyLoadImagery, true);
+    assert.equal(options.maximumScreenSpaceError, 12);
+    assert.ok(options.progressiveResolutionHeightFraction > 0);
+    assert.ok(options.foveatedTimeDelay < 0.2);
   }
 });
 

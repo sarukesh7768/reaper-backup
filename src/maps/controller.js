@@ -336,6 +336,14 @@ export class MapSourceController {
   }
 
   async _activateGlobeStack(stack, gen) {
+    const requestedTerrain = this._sources.get(stack.id)?.terrain;
+    const prefetchedTerrain =
+      requestedTerrain && requestedTerrain.id !== this._terrainMode
+        ? this._loadTerrain(requestedTerrain)
+        : null;
+    // Imagery can fail or resolve to a fallback with different terrain.
+    // Keep a rejection handled while the imagery choice is still pending.
+    void prefetchedTerrain?.catch(() => {});
     const resolution = await this._getImageryProvider(stack);
     if (gen !== this._switchGen) return;
     // Scene shots reapply their map stack at every handoff. Keep the live
@@ -364,11 +372,14 @@ export class MapSourceController {
     this._engine.setGlobeShown(this.viewer, true);
     this._activeId = resolution.effectiveStackId;
     this._activeResolution = resolution;
+    // Draw the available imagery while terrain metadata is still loading.
+    this._requestRender('map-imagery-ready');
     if (source?.terrain && source.terrain.id !== this._terrainMode) {
       const terrain = source.terrain;
-      const pending = this._cached(this._terrainProviders, terrain.id, () =>
-        terrain.create({ signal: this._abort.signal }),
-      );
+      const pending =
+        terrain.id === requestedTerrain?.id && prefetchedTerrain
+          ? prefetchedTerrain
+          : this._loadTerrain(terrain);
       let result = await pending;
       if (gen !== this._switchGen) return;
       // A background retry may have replaced a fallback while this waited.
@@ -380,6 +391,12 @@ export class MapSourceController {
     }
     if (resolution.fallbackFor || this._terrainFallback) this._scheduleRetry();
     return resolution;
+  }
+
+  _loadTerrain(terrain) {
+    return this._cached(this._terrainProviders, terrain.id, () =>
+      terrain.create({ signal: this._abort.signal }),
+    );
   }
 
   _applyTerrain(result) {

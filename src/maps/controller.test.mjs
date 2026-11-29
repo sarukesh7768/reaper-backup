@@ -139,6 +139,47 @@ test('an additional imagery source needs no controller branch and owns its cache
   assert.equal(destroys, 1);
 });
 
+test('imagery and terrain start together and imagery can draw before terrain is ready', async () => {
+  const imagery = Promise.withResolvers();
+  const terrain = Promise.withResolvers();
+  const started = [];
+  const renderReasons = [];
+  const env = fixture(
+    {
+      defaultId: 'satellite',
+      sources: [
+        {
+          descriptor: descriptor('satellite'),
+          imagery() {
+            started.push('imagery');
+            return imagery.promise;
+          },
+          terrain: {
+            id: 'terrain',
+            create() {
+              started.push('terrain');
+              return terrain.promise;
+            },
+          },
+        },
+      ],
+    },
+    { requestRender: (reason) => renderReasons.push(reason) },
+  );
+  const switching = env.controller.setStack('satellite');
+  await settle();
+  assert.deepEqual(new Set(started), new Set(['imagery', 'terrain']));
+  imagery.resolve({ id: 'imagery' });
+  await settle();
+  assert.equal(env.imagery[0].provider.id, 'imagery');
+  assert.equal(env.viewer.terrainProvider, undefined);
+  assert.ok(renderReasons.includes('map-imagery-ready'));
+  terrain.resolve({ provider: { id: 'terrain' } });
+  await switching;
+  assert.equal(env.viewer.terrainProvider.id, 'terrain');
+  env.controller.destroy();
+});
+
 test('a stack with no imagery (the plain globe) shows the globe with no imagery layer', async () => {
   const terrain = {
     id: 'keyless',

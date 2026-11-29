@@ -14,6 +14,12 @@ Open [http://localhost:4173](http://localhost:4173). The default globe can start
 
 The npm package identifier, saved-state keys and MCP tool identifiers retain their upstream values for compatibility. See [LICENSE](LICENSE), [DATA_SOURCES.md](DATA_SOURCES.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for copyright, attribution and dataset restrictions.
 
+## Globe imagery and response
+
+For Google’s textured city geometry, add a Google Maps key with the Map Tiles API enabled or an eligible Cesium ion token in **Power Up**, then select **Google 3D** in Map Source. For keyless use, REAPER shows satellite imagery and elevation terrain when those providers are available. **Display → Sky → Sun Lighting** enables day and night by scene time.
+
+The map starts imagery and terrain requests together, shows the imagery as soon as it is ready to draw, and refines Google geometry around the view as tiles arrive. Upstream tile availability, network speed and graphics hardware still affect how quickly a view settles.
+
 ## Upstream God’s Eye View documentation
 
 <div align="center">
